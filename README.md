@@ -2,6 +2,12 @@
 
 KI-gestütztes Eigenprojekt von **Ulugbek Kobulov**: ein B2B-Kundenportal zur Zusammenarbeit zwischen Agenturen und ihren Auftraggebern. Alle Namen, Projekte und Inhalte sind fiktive Beispieldaten. Kein Kundenauftrag und kein produktiv eingesetztes System.
 
+[Öffentliche Live-Demo](https://kobulovulugbek.github.io/clientbridge-portal/) · [Verifizierter CI-Lauf](https://github.com/KobulovUlugbek/clientbridge-portal/actions/runs/52836250759)
+
+![Dashboard der echten Browserdemo mit fiktiven Daten](docs/dashboard.webp)
+
+[Mobile Ansicht (390 px)](docs/mobile.webp)
+
 ## Funktionen
 
 - Projektübersicht mit abgeleiteten Kennzahlen und Meilensteinfortschritt
@@ -30,7 +36,7 @@ KI-gestütztes Eigenprojekt von **Ulugbek Kobulov**: ein B2B-Kundenportal zur Zu
 Node.js 24 und npm sind erforderlich.
 
 ```bash
-npm install
+npm ci
 npm test
 npm run dev
 ```
@@ -78,4 +84,4 @@ Bei einer veralteten Version liefert die API HTTP 409; lesende und schreibende Z
 
 Die Browserdemo ist eine Simulation, nicht die produktive API. Die optionale API bindet ausschließlich an Loopback, beschränkt CORS auf den lokalen UI-Ursprung und hat keine öffentliche Produktionskonfiguration. Vor einem echten Kundeneinsatz sind u. a. TLS, ein vollständiger Authentifizierungs- und Einladungsprozess, projektbezogene Rechte, datenschutzgerechte Datenhaltung, Backups, Betriebsüberwachung, Security-Review und Lasttests erforderlich. Die Referenz verwendet einen transaktionalen Workspace-Aggregatansatz; für große Mandanten wäre eine feinere Schreibstrategie sinnvoll.
 
-**Prüfstatus:** Elf Domänen- und Authentifizierungstests wurden lokal und in GitHub Actions erfolgreich ausgeführt. TypeScript, PostgreSQL-Integrationstest und Next.js-Produktionsbuild waren ebenfalls erfolgreich (Run 52803486647). Der Browserlauf wurde wegen einer inkompatiblen Playwright-/Runner-Kombination nicht gestartet; die Demo bleibt bis zum erfolgreichen erneuten Browserlauf gesperrt. Die Abhängigkeits-Lockdatei wird nach erfolgreicher Installation eingecheckt.
+**Prüfstatus:** GitHub Actions Run [52836250759](https://github.com/KobulovUlugbek/clientbridge-portal/actions/runs/52836250759) erfolgreich: TypeScript, 11 Domänen-/Authentifizierungstests, PostgreSQL-Integration (Anmeldung, Mandantentrennung, Schreibkonflikte, persistierte Daten), Next.js-Produktionsbuild und Playwright bei 390, 768, 1024 und 1440 Pixeln (Navigation, Anfrage, Kommentar, Freigabe und Browserpersistenz). GitHub Pages wurde erfolgreich veröffentlicht; die öffentliche Demo und Navigation wurden zusätzlich im Browser geöffnet und geprüft. Die Lockdatei stammt aus diesem verifizierten CI-Lauf.
