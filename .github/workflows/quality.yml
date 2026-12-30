@@ -1,0 +1,93 @@
+name: Quality and demo
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clientbridge-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: clientbridge
+          POSTGRES_PASSWORD: local-ci-only-password
+          POSTGRES_DB: clientbridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clientbridge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://clientbridge:local-ci-only-password@127.0.0.1:5432/clientbridge
+      DEMO_PASSWORD: local-ci-demo-only-password
+      NEXT_PUBLIC_BASE_PATH: /clientbridge-portal
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run db:setup
+      - run: npm run test:db
+      - run: npm run build
+      - run: test -s out/index.html
+      - name: Browser smoke tests
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+          mkdir -p preview
+          ln -s "$PWD/out" preview/clientbridge-portal
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory preview > /tmp/clientbridge-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/clientbridge-portal/ >/dev/null && break; sleep 1; done
+          node tests/browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lock
+          path: package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screenshots
+          path: qa-screenshots/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-demo
+          path: out/
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: out/
+  demo:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish demo
+        id: deployment
+        uses: actions/deploy-pages@v4
